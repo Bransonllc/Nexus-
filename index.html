@@ -71,5 +71,95 @@ function drawChess(){let el=document.getElementById('chessBoard');el.innerHTML='
 function resetCheckers(){checkB=Array.from({length:64},(_,i)=>{let r=i>>3;if(r<3&&(r+i%8)%2)return 'r';if(r>4&&(r+i%8)%2)return 'b';return '.'});checkT='r';checkS=-1;drawCheckers()}
 let checkB=[],checkT='r',checkS=-1;
 function drawCheckers(){let el=document.getElementById('checkBoard');el.innerHTML='';checkB.forEach((p,i)=>{let d=document.createElement('div');d.className='sq '+(((i>>3)+i%8)%2?'dark':'light')+(i===checkS?' selected':'');d.textContent=p==='r'?'🔴':p==='b'?'⚫':p==='R'?'🔴♛':p==='B'?'⚫♛':'';d.onclick=()=>{if(checkS<0){if(p.toLowerCase()===checkT){checkS=i;drawCheckers()}}else{let r=checkS>>3,c=checkS%8,rr=i>>3,cc=i%8,dr=rr-r,dc=cc-c,king=checkB[checkS]===checkT.toUpperCase(),forward=checkT==='r'?1:-1,valid=Math.abs(dc)===1&&(king||dr===forward)&&checkB[i]==='.';if(valid){checkB[i]=checkB[checkS];checkB[checkS]='.';if(Math.abs(dr)===2){let mid=((r+rr)/2)*8+(c+cc)/2;checkB[mid]='.'}if((checkT==='r'&&rr===7)||(checkT==='b'&&rr===0))checkB[i]=checkT.toUpperCase();checkT=checkT==='r'?'b':'r'}checkS=-1;drawCheckers()}};el.appendChild(d)});document.getElementById('checkTurn').textContent=(checkT==='r'?'Red':'Black')+' to move'}
-resetChess();resetCheckers();
+resetChess();resetCheckers();// NEXUS INFINITY AI — Gemini chat interface
+(() => {
+  const tabs = document.getElementById("tabs");
+  const wrap = document.querySelector(".wrap");
+
+  if (!tabs || !wrap || document.getElementById("ai")) return;
+
+  const tab = document.createElement("button");
+  tab.dataset.page = "ai";
+  tab.textContent = "NEXUS AI";
+  tabs.appendChild(tab);
+
+  const page = document.createElement("section");
+  page.className = "page";
+  page.id = "ai";
+  page.innerHTML = `
+    <div class="card">
+      <h2>NEXUS INFINITY AI</h2>
+      <p>Gemini-powered assistant</p>
+      <div id="aiMessages" style="min-height:180px;max-height:400px;overflow:auto;padding:12px;background:#111;border-radius:12px;margin:12px 0">
+        <p>NEXUS AI is ready. Send your first message.</p>
+      </div>
+      <form id="aiForm">
+        <textarea id="aiInput" required maxlength="8000"
+          placeholder="Ask NEXUS anything..."
+          style="width:100%;min-height:80px;padding:12px;box-sizing:border-box"></textarea>
+        <button type="submit" id="aiSend">Send message</button>
+        <button type="button" id="aiClear">Clear chat</button>
+      </form>
+      <p id="aiStatus">Ready</p>
+    </div>
+  `;
+
+  const footer = wrap.querySelector(".footer");
+  if (footer) wrap.insertBefore(page, footer);
+  else wrap.appendChild(page);
+
+  const history = [];
+  const messages = page.querySelector("#aiMessages");
+  const form = page.querySelector("#aiForm");
+  const input = page.querySelector("#aiInput");
+  const send = page.querySelector("#aiSend");
+  const status = page.querySelector("#aiStatus");
+
+  function showMessage(role, text) {
+    const item = document.createElement("p");
+    item.style.whiteSpace = "pre-wrap";
+    item.textContent = (role === "user" ? "You: " : "NEXUS AI: ") + text;
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const prompt = input.value.trim();
+    if (!prompt || send.disabled) return;
+
+    history.push({ role: "user", text: prompt });
+    showMessage("user", prompt);
+    input.value = "";
+    send.disabled = true;
+    status.textContent = "NEXUS is thinking...";
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: history })
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed.");
+
+      history.push({ role: "model", text: data.reply });
+      showMessage("model", data.reply);
+      status.textContent = "Connected";
+    } catch (error) {
+      history.pop();
+      status.textContent = "Error: " + error.message;
+    } finally {
+      send.disabled = false;
+      input.focus();
+    }
+  });
+
+  page.querySelector("#aiClear").addEventListener("click", () => {
+    history.length = 0;
+    messages.textContent = "Conversation cleared. NEXUS AI is ready.";
+    status.textContent = "Ready";
+  });
+})();
 </script></body></html>
