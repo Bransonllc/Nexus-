@@ -1,0 +1,13 @@
+name = "nexus-infinity-ai-v2-api"
+main = "worker.js"
+compatibility_date = "2026-11-29"
+
+[vars]
+GEMINI_MODEL = "gemini-3.8-flash"
+# Change this to the exact HTTPS origin where you host the v2 index.html.
+APP_ORIGIN = "https://nexusinfinityai.ninjaflexsa.workers.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nexus-infinity-ai-v2"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
